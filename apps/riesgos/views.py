@@ -7,6 +7,7 @@ from apps.cuentas.decorators import (
     ViolacionSoDError,
     obtener_ip_cliente,
     requerir_roles,
+    respuesta_403_con_bitacora,
 )
 from apps.cuentas.models import Rol
 from apps.riesgos.forms import ControlForm, EscenarioForm, EvaluacionForm, TratamientoForm
@@ -34,6 +35,8 @@ def escenario_lista(request):
     escenarios = EscenarioRiesgo.objects.select_related(
         "activo", "amenaza", "vulnerabilidad"
     ).prefetch_related("evaluaciones", "controles")
+    if request.user.es_custodio:
+        escenarios = escenarios.filter(activo__area=request.user.area)
     return render(
         request,
         "riesgos/escenario_lista.html",
@@ -58,6 +61,14 @@ def escenario_detalle(request, pk):
         .prefetch_related("evaluaciones", "controles", "tratamientos"),
         pk=pk,
     )
+    if request.user.es_custodio and escenario.activo.area != request.user.area:
+        return respuesta_403_con_bitacora(
+            request,
+            entidad="EscenarioRiesgo",
+            pk_entidad=str(escenario.pk),
+            operacion="VER_ESCENARIO",
+            motivo="Restricción RBAC: el Custodio no puede consultar escenarios de áreas ajenas.",
+        )
     eval_inh = escenario.evaluaciones.filter(tipo_evaluacion="INHERENTE", vigente=True).first()
     eval_res = escenario.evaluaciones.filter(tipo_evaluacion="RESIDUAL", vigente=True).first()
     return render(
@@ -216,7 +227,9 @@ def control_editar(request, pk):
     operacion="LISTAR_TRATAMIENTOS",
 )
 def tratamiento_lista(request):
-    tratamientos = TratamientoRiesgo.objects.select_related("escenario", "responsable", "aprobado_por").all()
+    tratamientos = TratamientoRiesgo.objects.select_related("escenario", "escenario__activo", "responsable", "aprobado_por").all()
+    if request.user.es_custodio:
+        tratamientos = tratamientos.filter(escenario__activo__area=request.user.area)
     return render(
         request,
         "riesgos/tratamiento_lista.html",

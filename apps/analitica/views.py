@@ -20,8 +20,12 @@ ROLES_ANALITICA = (
 
 
 def _extraer_filtros(request) -> dict:
+    area = request.GET.get("area", "").strip()
+    # Sec. 3.4: Jefe de TI / Custodio no ve áreas ajenas
+    if getattr(request.user, "es_custodio", False):
+        area = request.user.area
     return {
-        "area": request.GET.get("area", "").strip(),
+        "area": area,
         "categoria": request.GET.get("categoria", "").strip(),
         "dominio": request.GET.get("dominio", "").strip(),
         "trimestre": request.GET.get("trimestre", "").strip(),

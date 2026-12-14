@@ -17,6 +17,30 @@ def clasificar_zona_riesgo(puntaje: int) -> str:
     return "Crítico"
 
 
+# Catálogo oficial cerrado de los 93 controles del Anexo A de ISO/IEC 27001:2022:
+# A.5 (37 controles: A.5.1..A.5.37), A.6 (8: A.6.1..A.6.8),
+# A.7 (14: A.7.1..A.7.14), A.8 (34: A.8.1..A.8.34).
+CODIGOS_ANEXO_A_93: frozenset[str] = frozenset(
+    [f"A.5.{i}" for i in range(1, 38)]
+    + [f"A.6.{i}" for i in range(1, 9)]
+    + [f"A.7.{i}" for i in range(1, 15)]
+    + [f"A.8.{i}" for i in range(1, 35)]
+)
+
+
+def validar_codigo_anexo_a_oficial(codigo: str, dominio: str | None = None) -> None:
+    codigo_norm = (codigo or "").strip()
+    if codigo_norm not in CODIGOS_ANEXO_A_93:
+        raise ValidationError(
+            f"El código '{codigo_norm}' no pertenece al catálogo oficial de los 93 controles "
+            "del Anexo A de ISO/IEC 27001:2022 (A.5.1–A.5.37, A.6.1–A.6.8, A.7.1–A.7.14, A.8.1–A.8.34)."
+        )
+    if dominio and not codigo_norm.startswith(f"{dominio}."):
+        raise ValidationError(
+            f"El código '{codigo_norm}' no corresponde al dominio seleccionado ({dominio})."
+        )
+
+
 class Amenaza(models.Model):
     codigo = models.CharField(max_length=30, unique=True, verbose_name="Código")
     nombre = models.CharField(max_length=200, verbose_name="Nombre")
@@ -126,6 +150,10 @@ class Control(models.Model):
                 name="chk_control_periodicidad_pos",
             ),
         ]
+
+    def clean(self):
+        super().clean()
+        validar_codigo_anexo_a_oficial(self.codigo_anexo_a, self.dominio)
 
     def __str__(self) -> str:
         return f"{self.codigo_sim} ({self.codigo_anexo_a}) - {self.nombre}"

@@ -1,10 +1,16 @@
-from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
 from apps.bitacora.models import BitacoraOperacion
+from apps.cuentas.decorators import requerir_roles
+from apps.cuentas.models import Rol
 
 
-@login_required
+@requerir_roles(
+    Rol.AUDITOR_INTERNO,
+    Rol.ADMINISTRADOR_SISTEMA,
+    entidad="BitacoraOperacion",
+    operacion="CONSULTAR_BITACORA",
+)
 def bitacora_lista(request):
     resultado = request.GET.get("resultado", "").strip()
     qs = BitacoraOperacion.objects.all()

@@ -64,6 +64,7 @@ def logout_view(request):
 
 @login_required
 def inicio_view(request):
+    puede_ver_bitacora = request.user.es_auditor_interno or request.user.es_admin_sistema
     context = {
         "total_activos": Activo.objects.count(),
         "total_escenarios": EscenarioRiesgo.objects.filter(estado=EscenarioRiesgo.ESTADO_ACTIVO).count(),
@@ -76,7 +77,8 @@ def inicio_view(request):
         "tratamientos_pendientes": TratamientoRiesgo.objects.filter(
             estado=TratamientoRiesgo.ESTADO_PENDIENTE
         ).count(),
-        "ultimos_eventos": BitacoraOperacion.objects.all()[:8],
+        "puede_ver_bitacora": puede_ver_bitacora,
+        "ultimos_eventos": BitacoraOperacion.objects.all()[:8] if puede_ver_bitacora else [],
     }
     return render(request, "cuentas/inicio.html", context)
 

@@ -166,7 +166,7 @@
         setTxt("kpi_ind03", ind.IND03);
         setTxt("kpi_ind05", ind.IND05);
         setTxt("kpi_ind06", `M:${ind.IND06.MAYOR} | m:${ind.IND06.MENOR} | O:${ind.IND06.OBSERVACION}`);
-        setTxt("kpi_ind07", `${ind.IND07.pendientes} pend. (${ind.IND07.vencidas} venc.)`);
+        setTxt("kpi_ind07", `${ind.IND07.pendientes} pend. (${ind.IND07.vencidas} venc. · ${ind.IND07.pct_vencidas_texto})`);
         setTxt("kpi_ind08", ind.IND08_texto);
         setTxt("kpi_ind09", ind.IND09_texto);
         setTxt("kpi_ind10", ind.IND10_texto);

@@ -23,6 +23,8 @@ from apps.cuentas.models import Rol
 )
 def activo_lista(request):
     activos = Activo.objects.select_related("categoria", "custodio").all()
+    if request.user.es_custodio:
+        activos = activos.filter(area=request.user.area)
     puede_editar = request.user.rol_codigo in (Rol.OFICIAL_SEGURIDAD, Rol.JEFE_TI_CUSTODIO)
     return render(
         request,

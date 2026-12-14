@@ -14,6 +14,7 @@ from apps.riesgos.models import (
     EscenarioRiesgo,
     EvaluacionRiesgo,
     TratamientoRiesgo,
+    validar_codigo_anexo_a_oficial,
 )
 
 
@@ -158,6 +159,7 @@ def crear_control(*, datos: dict, actor, ip: str = "127.0.0.1") -> Control:
     codigo_sim = datos["codigo_sim"].strip().upper()
     if not codigo_sim.startswith("SIM-"):
         raise ValidationError("Restricción Ley N.º 29733: el código del control debe iniciar con 'SIM-'.")
+    validar_codigo_anexo_a_oficial(datos["codigo_anexo_a"], datos.get("dominio"))
 
     with transaction.atomic():
         control = Control.objects.create(
@@ -189,6 +191,10 @@ def crear_control(*, datos: dict, actor, ip: str = "127.0.0.1") -> Control:
 
 
 def actualizar_control(*, control: Control, datos: dict, actor, ip: str = "127.0.0.1") -> Control:
+    validar_codigo_anexo_a_oficial(
+        datos.get("codigo_anexo_a", control.codigo_anexo_a),
+        datos.get("dominio", control.dominio),
+    )
     previo = {"estado": control.estado, "fecha_ultima_revision": str(control.fecha_ultima_revision)}
     with transaction.atomic():
         for field in (

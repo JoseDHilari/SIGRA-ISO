@@ -5,6 +5,7 @@ inmutabilidad append-only, exactitud de SIM-001, desempate ROA y recálculo en v
 y cuadre exacto entre SQL directo y Dashboard MIS (IND01-IND11).
 """
 import tempfile
+import time
 from decimal import Decimal
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -24,7 +25,14 @@ from apps.analitica.services import consolidar_indicadores_mis
 from apps.auditoria.models import AccionCorrectiva, Hallazgo
 from apps.bitacora.models import BitacoraOperacion
 from apps.cuentas.models import Rol, Usuario
-from apps.riesgos.models import Control, EscenarioRiesgo, EvaluacionRiesgo, TratamientoRiesgo
+from apps.riesgos.models import (
+    CODIGOS_ANEXO_A_93,
+    Control,
+    EscenarioRiesgo,
+    EvaluacionRiesgo,
+    TratamientoRiesgo,
+    validar_codigo_anexo_a_oficial,
+)
 
 
 TEMP_MEDIA_ROOT = tempfile.mkdtemp(prefix="sigra_p1_p8_media_")
@@ -239,3 +247,58 @@ class ValidacionP1aP8Tests(TestCase):
             # IND11 actividad crítica bitácora
             cur.execute("SELECT COUNT(*) FROM vista_actividadcriticabitacora")
             self.assertEqual(ind["IND11"]["total"], cur.fetchone()[0])
+
+    def test_cierre_brechas_plan_proyecto(self):
+        """Verifica las 5 brechas cerradas del Plan: área Custodio, 93 controles Anexo A, % IND01/IND07, RF12 bitácora y p95 < 2.5s."""
+        # Brecha 1: Custodio no ve áreas ajenas en escenarios ni dashboard API
+        c_cust = self._login("custodio_sim")
+        esc_ajeno = EscenarioRiesgo.objects.exclude(
+            activo__area="Tecnología de la Información"
+        ).first()
+        self.assertIsNotNone(esc_ajeno)
+        resp_ajeno = c_cust.get(reverse("riesgos:escenario_detalle", args=[esc_ajeno.pk]))
+        self.assertEqual(resp_ajeno.status_code, 403)
+
+        resp_api_cust = c_cust.get("/api/analitica/roa-matriz/?area=Operaciones Financieras")
+        self.assertEqual(resp_api_cust.status_code, 200)
+        data_cust = resp_api_cust.json()
+        self.assertEqual(data_cust["filtros"]["area"], "Tecnología de la Información")
+        for r in data_cust["ranking_roa"]:
+            self.assertEqual(r["area"], "Tecnología de la Información")
+
+        # Brecha 2: Catálogo oficial cerrado de exactamente 93 controles Anexo A
+        self.assertEqual(len(CODIGOS_ANEXO_A_93), 93)
+        validar_codigo_anexo_a_oficial("A.5.15", "A.5")
+        validar_codigo_anexo_a_oficial("A.8.34", "A.8")
+        with self.assertRaises(ValidationError):
+            validar_codigo_anexo_a_oficial("A.8.99", "A.8")
+        with self.assertRaises(ValidationError):
+            validar_codigo_anexo_a_oficial("A.5.15", "A.8")
+
+        # Brecha 3: IND01_pct, IND07 pct_vencidas e IND09 (tratamiento documentado)
+        ind = consolidar_indicadores_mis({})
+        self.assertIn("IND01_pct", ind)
+        self.assertAlmostEqual(sum(ind["IND01_pct"].values()), 100.0, delta=0.2)
+        self.assertIn("pct_vencidas", ind["IND07"])
+        self.assertIsNotNone(ind["IND07"]["pct_vencidas"])
+        self.assertGreater(ind["IND09"], 90.0)
+
+        # Brecha 4 (RF12): Bitácora restringida a Auditor Interno y Administrador del Sistema
+        self.assertEqual(c_cust.get("/bitacora/").status_code, 403)
+        self.assertEqual(self._login("gerencia_sim").get("/bitacora/").status_code, 403)
+        self.assertEqual(self._login("auditor_sim").get("/bitacora/").status_code, 200)
+        self.assertEqual(self._login("admin_sim").get("/bitacora/").status_code, 200)
+
+        # Brecha 5 (RNF02): Tiempo de respuesta p95 < 2.5 s en matriz ROA y dashboard
+        tiempos = []
+        for user_rol in ("gerencia_sim", "oficial_sim", "auditor_sim", "custodio_sim"):
+            cli = self._login(user_rol)
+            for _ in range(5):
+                t0 = time.perf_counter()
+                r = cli.get("/api/analitica/roa-matriz/")
+                dt = time.perf_counter() - t0
+                self.assertEqual(r.status_code, 200)
+                tiempos.append(dt)
+        tiempos.sort()
+        p95 = tiempos[int(len(tiempos) * 0.95) - 1]
+        self.assertLess(p95, 2.5, f"RNF02 excedido: p95 = {p95:.3f}s >= 2.5s")

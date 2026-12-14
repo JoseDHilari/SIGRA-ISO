@@ -62,9 +62,11 @@
                     <a class="nav-link" href="{% url 'cuentas:catalogos' %}">Catálogos Base</a>
                 </li>
                 {% endif %}
+                {% if user.es_auditor_interno or user.es_admin_sistema %}
                 <li class="nav-item">
                     <a class="nav-link" href="{% url 'bitacora:lista' %}">Bitácora</a>
                 </li>
+                {% endif %}
             </ul>
             <div class="d-flex align-items-center text-light gap-3">
                 <span class="small">

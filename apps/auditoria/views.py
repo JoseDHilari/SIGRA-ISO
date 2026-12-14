@@ -112,6 +112,8 @@ def accion_lista(request):
     acciones = AccionCorrectiva.objects.select_related(
         "id_hallazgo", "id_responsable", "id_verificador"
     ).all()
+    if request.user.es_custodio:
+        acciones = acciones.filter(id_responsable=request.user)
     return render(
         request,
         "auditoria/accion_lista.html",

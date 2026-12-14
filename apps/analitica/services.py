@@ -14,7 +14,13 @@ from apps.analitica.models import (
     VistaHallazgoAccion,
 )
 from apps.auditoria.models import Hallazgo
-from apps.riesgos.models import Control, EscenarioControl, EscenarioRiesgo, clasificar_zona_riesgo
+from apps.riesgos.models import (
+    Control,
+    EscenarioControl,
+    EscenarioRiesgo,
+    TratamientoRiesgo,
+    clasificar_zona_riesgo,
+)
 
 MSG_NO_APLICABLE = "No aplicable (sin casos en el periodo)"
 DIAS_EXPIRACION_EVALUACION = 180
@@ -167,7 +173,7 @@ def consolidar_indicadores_mis(filtros: dict | None = None) -> dict:
     dominio = (filtros.get("dominio") or "").strip()
     trimestre = (filtros.get("trimestre") or "").strip()
 
-    # IND01: Distribución de riesgos por zona
+    # IND01: Distribución de riesgos por zona (conteo y porcentaje)
     ind01 = {"Critico": 0, "Alto": 0, "Medio": 0, "Bajo": 0, "Sin_evaluar": 0}
     for row in esc_qs:
         if row.r_vig is None:
@@ -180,6 +186,10 @@ def consolidar_indicadores_mis(filtros: dict | None = None) -> dict:
             ind01["Medio"] += 1
         else:
             ind01["Bajo"] += 1
+    ind01_pct = {
+        k: round((v / total_esc) * 100.0, 2) if total_esc > 0 else 0.0
+        for k, v in ind01.items()
+    }
 
     # IND02: Riesgos críticos/altos (R_vig >= 10) sin plan de tratamiento aprobado
     ind02 = esc_qs.filter(r_vig__gte=10, tiene_tratamiento_aprobado=False).count()
@@ -234,9 +244,14 @@ def consolidar_indicadores_mis(filtros: dict | None = None) -> dict:
         acc_qs = acc_qs.filter(escenario_id__in=esc_ids)
 
     acc_pendientes = acc_qs.exclude(estado_acc="CERRADA_VERIFICADA")
+    pend_count = acc_pendientes.count()
+    venc_count = acc_pendientes.filter(vencida=True).count()
+    pct_venc = round((venc_count / pend_count) * 100.0, 2) if pend_count > 0 else None
     ind07 = {
-        "pendientes": acc_pendientes.count(),
-        "vencidas": acc_pendientes.filter(vencida=True).count(),
+        "pendientes": pend_count,
+        "vencidas": venc_count,
+        "pct_vencidas": pct_venc,
+        "pct_vencidas_texto": f"{pct_venc}%" if pct_venc is not None else MSG_NO_APLICABLE,
         "cerradas_verificadas": acc_qs.filter(estado_acc="CERRADA_VERIFICADA").count(),
     }
 
@@ -255,9 +270,15 @@ def consolidar_indicadores_mis(filtros: dict | None = None) -> dict:
         ind08_texto = MSG_NO_APLICABLE
 
     # IND09: Completitud de gestión de riesgos (%)
+    # Fórmula Plan Sec. 11.1: 100 × (escenarios con custodio, evaluación vigente y tratamiento documentado) / total
     if total_esc > 0:
+        esc_con_trat = set(
+            TratamientoRiesgo.objects.filter(escenario_id__in=esc_ids)
+            .values_list("escenario_id", flat=True)
+            .distinct()
+        )
         completos = esc_qs.filter(
-            r_vig__isnull=False, tiene_tratamiento_aprobado=True
+            r_vig__isnull=False, escenario_id__in=esc_con_trat
         ).count()
         ind09 = round((completos / total_esc) * 100.0, 2)
         ind09_texto = f"{ind09}%"
@@ -287,6 +308,7 @@ def consolidar_indicadores_mis(filtros: dict | None = None) -> dict:
     return {
         "total_escenarios_activos": total_esc,
         "IND01": ind01,
+        "IND01_pct": ind01_pct,
         "IND02": ind02,
         "IND03": ind03,
         "IND04": ind04,
