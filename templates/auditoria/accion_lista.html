@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Acciones Correctivas{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Acciones Correctivas ({{ acciones|length }})</h4>
+    {% if puede_crear %}
+        <a href="{% url 'auditoria:accion_crear' %}" class="btn btn-primary btn-sm">+ Nueva Acción</a>
+    {% endif %}
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Código</th>
+                    <th>Hallazgo</th>
+                    <th>Responsable</th>
+                    <th>Compromiso</th>
+                    <th>Evidencia</th>
+                    <th>Estado</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for acc in acciones %}
+                <tr>
+                    <td><code>{{ acc.codigo_sim }}</code></td>
+                    <td><code>{{ acc.id_hallazgo.codigo_sim }}</code></td>
+                    <td>{{ acc.id_responsable.username }}</td>
+                    <td>{{ acc.fecha_compromiso }}</td>
+                    <td>{% if acc.evidencia %}<span class="badge bg-success">Adjunta</span>{% else %}<span class="badge bg-light text-dark border">Pendiente</span>{% endif %}</td>
+                    <td><span class="badge bg-secondary">{{ acc.estado_acc }}</span></td>
+                    <td class="text-nowrap">
+                        {% if es_custodio and acc.estado_acc != "CERRADA_VERIFICADA" %}
+                            <a href="{% url 'auditoria:accion_evidencia' acc.pk %}" class="btn btn-sm btn-outline-primary">Evidencia</a>
+                        {% endif %}
+                        {% if es_auditor and acc.estado_acc != "CERRADA_VERIFICADA" %}
+                            <form method="post" action="{% url 'auditoria:accion_verificar' acc.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="decision" value="aprobar">
+                                <button type="submit" class="btn btn-sm btn-success">Verificar Cierre</button>
+                            </form>
+                            <form method="post" action="{% url 'auditoria:accion_verificar' acc.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <input type="hidden" name="decision" value="rechazar">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Rechazar</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

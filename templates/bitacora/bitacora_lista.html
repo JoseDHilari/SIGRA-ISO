@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Bitácora Forense Inmutable{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Bitácora Forense Inmutable (Append-Only — RN12)</h4>
+    <form method="get" class="d-flex gap-2">
+        <select name="resultado" class="form-select form-select-sm" onchange="this.form.submit()">
+            <option value="">Todos los resultados</option>
+            <option value="EXITO" {% if filtro_resultado == "EXITO" %}selected{% endif %}>EXITO</option>
+            <option value="BLOQUEADO_HTTP_403" {% if filtro_resultado == "BLOQUEADO_HTTP_403" %}selected{% endif %}>BLOQUEADO_HTTP_403</option>
+            <option value="FALLIDO" {% if filtro_resultado == "FALLIDO" %}selected{% endif %}>FALLIDO</option>
+        </select>
+    </form>
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Fecha/Hora</th>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>IP</th>
+                    <th>Entidad</th>
+                    <th>PK</th>
+                    <th>Operación</th>
+                    <th>Resultado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ev in eventos %}
+                <tr>
+                    <td class="text-nowrap">{{ ev.fecha_hora|date:"Y-m-d H:i:s" }}</td>
+                    <td><code>{{ ev.usuario }}</code></td>
+                    <td>{{ ev.rol }}</td>
+                    <td>{{ ev.ip|default:"—" }}</td>
+                    <td>{{ ev.entidad }}</td>
+                    <td>{{ ev.pk_entidad }}</td>
+                    <td>{{ ev.operacion }}</td>
+                    <td>
+                        {% if ev.resultado == "BLOQUEADO_HTTP_403" %}
+                            <span class="badge bg-danger">{{ ev.resultado }}</span>
+                        {% elif ev.resultado == "FALLIDO" %}
+                            <span class="badge bg-warning text-dark">{{ ev.resultado }}</span>
+                        {% else %}
+                            <span class="badge bg-success">{{ ev.resultado }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8" class="text-center text-muted">Sin registros.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

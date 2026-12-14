@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Catálogos Base{% endblock %}
+{% block content %}
+<h4 class="mb-3">Catálogos Base del Sistema</h4>
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm"><div class="card-header bg-white"><strong>Categorías de Activos ({{ categorias|length }})</strong></div>
+            <ul class="list-group list-group-flush">
+                {% for c in categorias %}<li class="list-group-item"><code>{{ c.codigo }}</code> — {{ c.nombre }}</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm"><div class="card-header bg-white"><strong>Roles RBAC ({{ roles|length }})</strong></div>
+            <ul class="list-group list-group-flush">
+                {% for r in roles %}<li class="list-group-item"><code>{{ r.codigo }}</code> — {{ r.nombre }}</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm"><div class="card-header bg-white"><strong>Amenazas MAGERIT/NIST ({{ amenazas|length }})</strong></div>
+            <ul class="list-group list-group-flush">
+                {% for a in amenazas %}<li class="list-group-item"><code>{{ a.codigo }}</code> — {{ a.nombre }}</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card shadow-sm"><div class="card-header bg-white"><strong>Vulnerabilidades ({{ vulnerabilidades|length }})</strong></div>
+            <ul class="list-group list-group-flush">
+                {% for v in vulnerabilidades %}<li class="list-group-item"><code>{{ v.codigo }}</code> — {{ v.nombre }}</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}

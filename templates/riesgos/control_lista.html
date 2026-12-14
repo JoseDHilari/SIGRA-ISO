@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Controles Anexo A{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Catálogo de Controles ISO/IEC 27001:2022 Anexo A ({{ controles|length }})</h4>
+    {% if puede_editar %}
+        <a href="{% url 'riesgos:control_crear' %}" class="btn btn-primary btn-sm">+ Nuevo Control</a>
+    {% endif %}
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Código SIM</th>
+                    <th>Anexo A</th>
+                    <th>Dominio</th>
+                    <th>Nombre</th>
+                    <th>Estado</th>
+                    <th>Última Revisión</th>
+                    <th>Periodicidad</th>
+                    {% if puede_editar %}<th>Acciones</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in controles %}
+                <tr>
+                    <td><code>{{ c.codigo_sim }}</code></td>
+                    <td><strong>{{ c.codigo_anexo_a }}</strong></td>
+                    <td>{{ c.dominio }}</td>
+                    <td>{{ c.nombre }}</td>
+                    <td><span class="badge bg-info text-dark">{{ c.estado }}</span></td>
+                    <td>{{ c.fecha_ultima_revision|default:"—" }}</td>
+                    <td>{{ c.periodicidad_dias }} d</td>
+                    {% if puede_editar %}
+                    <td><a href="{% url 'riesgos:control_editar' c.pk %}" class="btn btn-sm btn-outline-primary">Editar</a></td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

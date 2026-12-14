@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Hallazgos de Auditoría{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Hallazgos de Auditoría ({{ hallazgos|length }})</h4>
+    {% if puede_crear %}
+        <a href="{% url 'auditoria:hallazgo_crear' %}" class="btn btn-primary btn-sm">+ Nuevo Hallazgo</a>
+    {% endif %}
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Código</th>
+                    <th>Título</th>
+                    <th>Severidad</th>
+                    <th>Estado</th>
+                    <th>Auditoría</th>
+                    <th>Escenario</th>
+                    <th>Auditor</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for h in hallazgos %}
+                <tr>
+                    <td><code>{{ h.codigo_sim }}</code></td>
+                    <td>{{ h.titulo }}</td>
+                    <td>
+                        {% if h.severidad == "MAYOR" %}<span class="badge bg-danger">MAYOR</span>
+                        {% elif h.severidad == "MENOR" %}<span class="badge bg-warning text-dark">MENOR</span>
+                        {% else %}<span class="badge bg-secondary">OBSERVACIÓN</span>{% endif %}
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ h.estado_hal }}</span></td>
+                    <td>{{ h.auditoria.codigo_sim }}</td>
+                    <td>{{ h.escenario.codigo_sim|default:"—" }}</td>
+                    <td>{{ h.id_auditor.username }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

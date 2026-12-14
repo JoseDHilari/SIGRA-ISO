@@ -1,0 +1,49 @@
+# Entornos virtuales Python
+.venv/
+venv/
+env/
+ENV/
+
+# Bytecode y cachés de Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Variables de entorno y secretos (solo subir .env.example)
+.env
+.env.*
+!.env.example
+
+# Bases de datos locales y respaldos SQL
+*.sqlite3
+*.sqlite3-journal
+backups/
+*.sql
+*.dump
+
+# Archivos multimedia subidos (evidencias) y estáticos recolectados
+media/
+staticfiles/
+
+# Logs y reportes de pruebas / cobertura
+*.log
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Editores / IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Planes de Tratamiento{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Planes de Tratamiento de Riesgos ({{ tratamientos|length }})</h4>
+    {% if puede_crear %}
+        <a href="{% url 'riesgos:tratamiento_crear' %}" class="btn btn-primary btn-sm">+ Nuevo Tratamiento</a>
+    {% endif %}
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Escenario</th>
+                    <th>Tipo</th>
+                    <th>Estado</th>
+                    <th>Aprob. Gerencia</th>
+                    <th>Responsable</th>
+                    <th>Fecha Objetivo</th>
+                    {% if puede_aprobar %}<th>Decisión Gerencia (RN07)</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in tratamientos %}
+                <tr>
+                    <td><code>{{ t.escenario.codigo_sim }}</code></td>
+                    <td>{{ t.tipo_tratamiento }}</td>
+                    <td><span class="badge bg-secondary">{{ t.estado }}</span></td>
+                    <td>{% if t.aprobado_gerencia %}<span class="badge bg-success">Sí</span>{% else %}<span class="badge bg-warning text-dark">No</span>{% endif %}</td>
+                    <td>{{ t.responsable.username|default:"—" }}</td>
+                    <td>{{ t.fecha_objetivo|default:"—" }}</td>
+                    {% if puede_aprobar %}
+                    <td class="text-nowrap">
+                        <form method="post" action="{% url 'riesgos:tratamiento_decidir' t.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="decision" value="aprobar">
+                            <button type="submit" class="btn btn-sm btn-success">Aprobar</button>
+                        </form>
+                        <form method="post" action="{% url 'riesgos:tratamiento_decidir' t.pk %}" class="d-inline">
+                            {% csrf_token %}
+                            <input type="hidden" name="decision" value="rechazar">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Rechazar</button>
+                        </form>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

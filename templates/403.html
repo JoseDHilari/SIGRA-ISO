@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Acceso Denegado (403){% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-7">
+        <div class="card border-danger shadow">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0">HTTP 403 — Acceso Denegado (RBAC / Segregación de Funciones)</h5>
+            </div>
+            <div class="card-body">
+                <p class="lead mb-2">{{ motivo|default:"No cuentas con permisos suficientes para realizar esta operación." }}</p>
+                <p class="text-muted small mb-4">
+                    Este intento ha sido registrado de forma inmutable (<code>BLOQUEADO_HTTP_403</code>) en la bitácora forense conforme a la regla RN12.
+                </p>
+                <a href="{% url 'cuentas:inicio' %}" class="btn btn-secondary">Volver al inicio</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

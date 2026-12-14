@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="mb-0">Panel Principal — SIGRA-ISO</h3>
+        <small class="text-muted">Rol activo: <strong>{{ user.rol.nombre|default:"Sin rol" }}</strong> | Área: {{ user.area }}</small>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-2">
+        <div class="card text-center shadow-sm"><div class="card-body">
+            <div class="text-muted small">Activos C-I-A</div>
+            <div class="fs-3 fw-bold">{{ total_activos }}</div>
+        </div></div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center shadow-sm"><div class="card-body">
+            <div class="text-muted small">Escenarios Activos</div>
+            <div class="fs-3 fw-bold">{{ total_escenarios }}</div>
+        </div></div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center shadow-sm"><div class="card-body">
+            <div class="text-muted small">Controles Anexo A</div>
+            <div class="fs-3 fw-bold">{{ total_controles }}</div>
+        </div></div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center shadow-sm"><div class="card-body">
+            <div class="text-muted small">Hallazgos Abiertos</div>
+            <div class="fs-3 fw-bold text-warning">{{ total_hallazgos_abiertos }}</div>
+        </div></div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center shadow-sm"><div class="card-body">
+            <div class="text-muted small">Acciones Pendientes</div>
+            <div class="fs-3 fw-bold text-danger">{{ total_acciones_pendientes }}</div>
+        </div></div>
+    </div>
+    <div class="col-md-2">
+        <div class="card text-center shadow-sm"><div class="card-body">
+            <div class="text-muted small">Aceptaciones Pend.</div>
+            <div class="fs-3 fw-bold text-primary">{{ tratamientos_pendientes }}</div>
+        </div></div>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h6 class="mb-0">Últimos eventos en Bitácora Inmutable</h6>
+        <a href="{% url 'bitacora:lista' %}" class="btn btn-sm btn-outline-secondary">Ver bitácora completa</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Fecha/Hora</th>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>Entidad</th>
+                    <th>Operación</th>
+                    <th>Resultado</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ev in ultimos_eventos %}
+                <tr>
+                    <td>{{ ev.fecha_hora|date:"Y-m-d H:i:s" }}</td>
+                    <td>{{ ev.usuario }}</td>
+                    <td>{{ ev.rol }}</td>
+                    <td>{{ ev.entidad }} ({{ ev.pk_entidad }})</td>
+                    <td>{{ ev.operacion }}</td>
+                    <td>
+                        {% if ev.resultado == "BLOQUEADO_HTTP_403" %}
+                            <span class="badge bg-danger">{{ ev.resultado }}</span>
+                        {% else %}
+                            <span class="badge bg-success">{{ ev.resultado }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="text-center text-muted">Sin eventos registrados.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

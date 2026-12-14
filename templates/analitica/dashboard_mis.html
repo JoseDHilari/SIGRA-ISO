@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dashboard MIS y Motor ROA{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <div>
+        <h3 class="mb-0">Dashboard Gerencial (MIS) y Priorización ROA</h3>
+        <small class="text-muted">Corte en vivo: <span id="kpi_timestamp">{{ payload.timestamp_corte }}</span> | Excluye borradores (<code>EN_ELABORACION</code>)</small>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="button" id="btnRefrescarVivo" class="btn btn-outline-primary btn-sm">Actualizar en vivo (fetch)</button>
+        <a id="btnExportarCsv" data-base-url="{% url 'analitica:exportar_csv' %}" href="{% url 'analitica:exportar_csv' %}" class="btn btn-success btn-sm">Exportar CSV Trazable</a>
+    </div>
+</div>
+
+<!-- Filtros compartidos -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body py-2">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Área</label>
+                <select id="filtro_area" class="form-select form-select-sm">
+                    <option value="">Todas las áreas</option>
+                    {% for a in opciones.areas %}
+                        <option value="{{ a }}" {% if filtros.area == a %}selected{% endif %}>{{ a }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Categoría de Activo</label>
+                <select id="filtro_categoria" class="form-select form-select-sm">
+                    <option value="">Todas las categorías</option>
+                    {% for c in opciones.categorias %}
+                        <option value="{{ c.id }}" {% if filtros.categoria == c.id|stringformat:"s" %}selected{% endif %}>{{ c.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Dominio Anexo A</label>
+                <select id="filtro_dominio" class="form-select form-select-sm">
+                    <option value="">Todos los dominios</option>
+                    {% for cod, label in opciones.dominios %}
+                        <option value="{{ cod }}" {% if filtros.dominio == cod %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1">Trimestre</label>
+                <select id="filtro_trimestre" class="form-select form-select-sm">
+                    <option value="">Todos los trimestres</option>
+                    {% for t in opciones.trimestres %}
+                        <option value="{{ t }}" {% if filtros.trimestre == t %}selected{% endif %}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alertas deterministas -->
+<div id="contenedorAlertas" class="mb-4">
+    {% for al in alertas %}
+        <div class="alert alert-{{ al.nivel }} py-2 mb-2"><strong>[{{ al.codigo }}]</strong> {{ al.mensaje }}</div>
+    {% endfor %}
+</div>
+
+<!-- Tarjetas KPI IND02, IND03, IND05..IND11 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card shadow-sm h-100"><div class="card-body py-2">
+        <div class="small text-muted">IND02 — Altos/Críticos sin trat. aprob.</div>
+        <div id="kpi_ind02" class="fs-4 fw-bold text-danger">{{ indicadores.IND02 }}</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm h-100"><div class="card-body py-2">
+        <div class="small text-muted">IND03 — Sin eval. vigente / expirada</div>
+        <div id="kpi_ind03" class="fs-4 fw-bold text-warning">{{ indicadores.IND03 }}</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm h-100"><div class="card-body py-2">
+        <div class="small text-muted">IND05 — Controles revisión vencida</div>
+        <div id="kpi_ind05" class="fs-4 fw-bold text-warning">{{ indicadores.IND05 }}</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm h-100"><div class="card-body py-2">
+        <div class="small text-muted">IND06 — Hallazgos abiertos (M/m/O)</div>
+        <div id="kpi_ind06" class="fs-5 fw-bold">M:{{ indicadores.IND06.MAYOR }} | m:{{ indicadores.IND06.MENOR }} | O:{{ indicadores.IND06.OBSERVACION }}</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm h-100"><div class="card-body py-2">
+        <div class="small text-muted">IND07 — Acciones pend. (vencidas)</div>
+        <div id="kpi_ind07" class="fs-5 fw-bold text-danger">{{ indicadores.IND07.pendientes }} pend. ({{ indicadores.IND07.vencidas }} venc.)</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm h-100"><div class="card-body py-2">
+        <div class="small text-muted">IND08 — Tiempo medio cierre hallazgos</div>
+        <div id="kpi_ind08" class="fs-5 fw-bold">{{ indicadores.IND08_texto }}</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm h-100"><div class="card-body py-2">
+        <div class="small text-muted">IND09 — Completitud gestión riesgos</div>
+        <div id="kpi_ind09" class="fs-5 fw-bold text-primary">{{ indicadores.IND09_texto }}</div>
+    </div></div></div>
+    <div class="col-md-3"><div class="card shadow-sm h-100"><div class="card-body py-2">
+        <div class="small text-muted">IND10 — Reducción relativa promedio</div>
+        <div id="kpi_ind10" class="fs-5 fw-bold text-success">{{ indicadores.IND10_texto }}</div>
+    </div></div></div>
+    <div class="col-12"><div class="card shadow-sm"><div class="card-body py-2 d-flex justify-content-between align-items-center">
+        <span class="small text-muted">IND11 — Actividad crítica en bitácora (aprobaciones, cierres, rechazos y bloqueos 403)</span>
+        <strong id="kpi_ind11">{{ indicadores.IND11.total }} ({{ indicadores.IND11.bloqueados_403 }} bloq. 403)</strong>
+    </div></div></div>
+</div>
+
+<!-- Gráficos Chart.js -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white"><strong>Matriz de Calor 5×5 (Probabilidad × Impacto)</strong></div>
+            <div class="card-body" style="height: 300px;">
+                <canvas id="chartMatriz5x5"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white"><strong>IND01 — Distribución por Zona de Riesgo</strong></div>
+            <div class="card-body" style="height: 300px;">
+                <canvas id="chartInd01"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-3">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white"><strong>IND04 — Controles Anexo A</strong></div>
+            <div class="card-body" style="height: 300px;">
+                <canvas id="chartInd04"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tabla Ranking Explicable ROA (C1..C5) -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <strong>Ranking Lexicográfico Explicable ROA — Vector v(e) = (C1: R_vig, C2: V(a), C3: S_hall, C4: N_venc, C5: D_antig)</strong>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="text-center">#</th>
+                    <th>Código</th>
+                    <th>Escenario</th>
+                    <th>Activo (Área)</th>
+                    <th class="text-center">R_inh</th>
+                    <th class="text-center">R_res</th>
+                    <th class="text-center">RR%</th>
+                    <th class="text-center">C1</th>
+                    <th class="text-center">C2</th>
+                    <th class="text-center">C3</th>
+                    <th class="text-center">C4</th>
+                    <th class="text-center">C5</th>
+                    <th class="text-center">Zona</th>
+                </tr>
+            </thead>
+            <tbody id="tbodyRankingRoa">
+                {% for r in ranking_roa %}
+                <tr>
+                    <td class="fw-bold text-center">{{ r.posicion }}</td>
+                    <td><code>{{ r.codigo_sim }}</code></td>
+                    <td>{{ r.nombre_escenario }}</td>
+                    <td>{{ r.activo_nombre }} <small class="text-muted">({{ r.area }})</small></td>
+                    <td class="text-center">{{ r.r_inh|default:"—" }}</td>
+                    <td class="text-center">{% if r.r_res is not None %}{{ r.r_res }}{% else %}<span class="text-warning small">Sin reevaluación residual</span>{% endif %}</td>
+                    <td class="text-center">{% if r.rr_pct is not None %}{{ r.rr_pct|floatformat:1 }}%{% else %}—{% endif %}</td>
+                    <td class="text-center fw-bold">{{ r.c1_r_vig|default:"—" }}</td>
+                    <td class="text-center">{{ r.c2_v_activo }}</td>
+                    <td class="text-center">{{ r.c3_s_hall }}</td>
+                    <td class="text-center">{{ r.c4_n_venc }}</td>
+                    <td class="text-center">{{ r.c5_d_antig }}d</td>
+                    <td class="text-center"><span class="badge bg-secondary">{{ r.zona }}</span></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/dashboard_analitica.js' %}"></script>
+{% endblock %}

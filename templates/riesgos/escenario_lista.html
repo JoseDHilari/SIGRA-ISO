@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Escenarios de Riesgo{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Escenarios de Riesgo ({{ escenarios|length }})</h4>
+    {% if puede_editar %}
+        <a href="{% url 'riesgos:escenario_crear' %}" class="btn btn-primary btn-sm">+ Nuevo Escenario</a>
+    {% endif %}
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Código</th>
+                    <th>Escenario</th>
+                    <th>Activo</th>
+                    <th>Trimestre</th>
+                    <th>Estado</th>
+                    <th>Controles</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for e in escenarios %}
+                <tr>
+                    <td><code>{{ e.codigo_sim }}</code></td>
+                    <td><a href="{% url 'riesgos:escenario_detalle' e.pk %}">{{ e.nombre }}</a></td>
+                    <td>{{ e.activo.codigo_sim }} — {{ e.activo.nombre }}</td>
+                    <td>{{ e.trimestre }}</td>
+                    <td><span class="badge bg-secondary">{{ e.estado }}</span></td>
+                    <td>{{ e.controles.count }}</td>
+                    <td class="text-nowrap">
+                        <a href="{% url 'riesgos:escenario_detalle' e.pk %}" class="btn btn-sm btn-outline-dark">Ver</a>
+                        {% if puede_editar %}
+                            <a href="{% url 'riesgos:evaluacion_registrar' e.pk %}" class="btn btn-sm btn-outline-primary">Evaluar</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

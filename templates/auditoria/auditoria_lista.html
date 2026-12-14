@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Auditorías Internas{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h4>Auditorías Internas ISO/IEC 27001:2022 ({{ auditorias|length }})</h4>
+    {% if puede_crear %}
+        <a href="{% url 'auditoria:auditoria_crear' %}" class="btn btn-primary btn-sm">+ Nueva Auditoría</a>
+    {% endif %}
+</div>
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Código</th>
+                    <th>Título</th>
+                    <th>Periodo</th>
+                    <th>Estado</th>
+                    <th>Inicio</th>
+                    <th>Auditor</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in auditorias %}
+                <tr>
+                    <td><code>{{ a.codigo_sim }}</code></td>
+                    <td>{{ a.titulo }}</td>
+                    <td>{{ a.periodo }}</td>
+                    <td><span class="badge bg-info text-dark">{{ a.estado }}</span></td>
+                    <td>{{ a.fecha_inicio }}</td>
+                    <td>{{ a.id_auditor.username }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
