@@ -47,3 +47,8 @@ htmlcov/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Diagramas de Procesos
+procesos/
+scripts/generar_bpmn_procesos.py
+scripts/validar_bpmn_bizagi.py
