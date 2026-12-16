@@ -2,7 +2,7 @@
 {% block title %}Hallazgos de Auditoría{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4>Hallazgos de Auditoría ({{ hallazgos|length }})</h4>
+    <h4><i class="fa-solid fa-flag me-2"></i>Hallazgos de Auditoría ({{ hallazgos|length }})</h4>
     {% if puede_crear %}
         <a href="{% url 'auditoria:hallazgo_crear' %}" class="btn btn-primary btn-sm">+ Nuevo Hallazgo</a>
     {% endif %}

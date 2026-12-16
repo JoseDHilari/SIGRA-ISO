@@ -2,7 +2,7 @@
 {% block title %}Planes de Tratamiento{% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4>Planes de Tratamiento de Riesgos ({{ tratamientos|length }})</h4>
+    <h4><i class="fa-solid fa-clipboard-check me-2"></i>Planes de Tratamiento de Riesgos ({{ tratamientos|length }})</h4>
     {% if puede_crear %}
         <a href="{% url 'riesgos:tratamiento_crear' %}" class="btn btn-primary btn-sm">+ Nuevo Tratamiento</a>
     {% endif %}
